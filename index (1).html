@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Smart Home Control — студенттік жоба (IoT)</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f4f6fb;--card:#fff;--tx:#1b2433;--mu:#6b7690;--ac:#3b6cf6;--ok:#1fa971;--wr:#e5484d;--bd:#e3e8f2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1420;--card:#192032;--tx:#e8edf8;--mu:#93a0bd;--ac:#6f93ff;--ok:#3ccf91;--wr:#ff6b70;--bd:#2a3350}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1420;--card:#192032;--tx:#e8edf8;--mu:#93a0bd;--ac:#6f93ff;--ok:#3ccf91;--wr:#ff6b70;--bd:#2a3350}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4}
+main{max-width:1000px;margin:0 auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:22px;margin:0}h2{font-size:15px;margin:0 0 10px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.pill{font-size:12px;padding:4px 10px;border-radius:99px;background:var(--card);border:1px solid var(--bd)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}
+.dev{display:flex;gap:12px;align-items:center}
+.ic{width:44px;height:44px;border-radius:12px;background:var(--bg);display:grid;place-items:center;font-size:24px}
+.on .ic{background:color-mix(in srgb,var(--ac) 18%,transparent)}
+.sw{position:relative;width:46px;height:26px;border-radius:99px;background:var(--bd);border:0;cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:var(--ok)}.sw.on::after{left:23px}
+input[type=range]{width:100%;accent-color:var(--ac)}
+select,button.b{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;font:inherit}
+button.b{cursor:pointer}
+.big{font-size:28px;font-weight:700}.mu{color:var(--mu);font-size:13px}
+.alert{background:color-mix(in srgb,var(--wr) 15%,transparent);border:1px solid var(--wr);color:var(--wr);border-radius:10px;padding:8px 12px;margin-top:12px;font-weight:600;display:none}
+.alert.show{display:block;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes glow{50%{filter:drop-shadow(0 0 8px #ffc83d)}}@keyframes heat{50%{transform:scale(1.2)}}@keyframes float{50%{transform:translateY(-4px)}}
+.on .a-spin{animation:spin 1s linear infinite}.on .a-glow{animation:glow 1.4s infinite}.on .a-heat{animation:heat 1s infinite}.on .a-float{animation:float 1.6s infinite}
+svg.ch{width:100%;height:150px}
+.log{max-height:170px;overflow:auto;font-size:13px}.log div{padding:3px 0;border-bottom:1px solid var(--bd)}
+.bar{height:8px;border-radius:9px;background:var(--bd);overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);transition:.3s}
+.fw input{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;font:inherit;min-width:0;flex:1}
+.fw code{background:var(--bg);padding:1px 6px;border-radius:6px}
+.fw .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><h1>🏠 Smart Home Control</h1><div class="mu">Студенттік жоба · IoT технологиялары · СОӨЖ</div></div>
+ <div><span class="pill" id="cloud">☁ қосылуда…</span> <span class="pill" id="clock"></span></div>
+</header>
+<div class="alert" id="alert"></div>
+
+<div class="grid">
+ <section class="card"><h2>Виртуалды датчиктер</h2>
+  <div class="row"><span>🌡 Температура</span><b id="vT"></b></div><input type="range" id="sT" min="-5" max="45" step="0.5">
+  <div class="row"><span>💧 Ылғалдылық</span><b id="vH"></b></div><input type="range" id="sH" min="0" max="100">
+  <div class="row"><span>☀ Жарық деңгейі</span><b id="vL"></b></div><input type="range" id="sL" min="0" max="1000" step="10">
+  <div class="row"><span>🚶 Қозғалыс</span><button class="sw" id="sM"></button></div>
+ </section>
+ <section class="card"><h2>Автоматтандыру</h2>
+  <div class="row"><span>Авто-режим</span><button class="sw" id="auto"></button></div>
+  <div class="mu">• t &gt; 28° → кондиционер (салқындату)<br>• t &lt; 18° → жылыту қосылады<br>• Ылғалдылық &lt; 30% → ылғалдандырғыш<br>• Қозғалыс және жарық &lt; 200 лк → шам қосылады<br>• Қозғалыс жоқ → шам өшеді<br>• t &gt; 35° немесе &lt; 10° → ескерту</div>
+  <div class="row"><span class="mu">Электр шығыны</span><b id="kwh"></b></div>
+  <div class="row"><span class="mu">Қазіргі қуат</span><b id="pw"></b></div>
+ </section>
+</div>
+
+<h2 style="margin-top:18px">Құрылғыларды басқару</h2>
+<div class="grid" id="devs"></div>
+
+<div class="grid">
+ <section class="card"><h2>Температура және ылғалдылық</h2><svg class="ch" id="c1" viewBox="0 0 300 150" preserveAspectRatio="none"></svg><div class="mu">● температура (°C) &nbsp; ● ылғалдылық (%)</div></section>
+ <section class="card"><h2>Энергия тұтыну (Вт)</h2><svg class="ch" id="c2" viewBox="0 0 300 150" preserveAspectRatio="none"></svg><div id="bars"></div></section>
+ <section class="card"><h2>Оқиғалар тарихы</h2><div class="log" id="log"></div><div class="row"><button class="b" id="reset">Қалпына келтіру</button></div></section>
+</div>
+<section class="card fw" style="margin-top:12px"><h2>🛡 Файруол</h2>
+ <div class="row"><span>Файруол</span><button class="sw" id="fwOn"></button></div>
+ <div class="row"><span>Авто-трафик (симуляция)</span><button class="sw" id="fwAuto"></button></div>
+ <div class="row"><span class="mu">✅ рұқсат / ⛔ блокталған</span><b id="fwSt"></b></div>
+ <div id="fwRules"></div>
+ <div class="row" style="flex-wrap:wrap"><input id="fwIp" placeholder="IP (192.168.1.* немесе *)"><input id="fwPort" placeholder="Порт немесе *" style="max-width:110px"><select id="fwAct"><option value="ALLOW">Рұқсат</option><option value="BLOCK">Блоктау</option></select><button class="b" id="fwAdd">Ереже қосу</button></div>
+ <div class="btns"><button class="b" id="fwTest">Сынақ трафигі</button><button class="b" id="fwAtk">Шабуыл симуляциясы</button></div>
+ <div class="mu" style="margin-top:8px">Ережелер жоғарыдан төмен тексеріледі, бірінші сәйкес келгені қолданылады. Сәйкес келмесе — блокталады. Нәтижелер «Оқиғалар тарихына» жазылады.</div>
+</section>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// ▼▼▼ Firebase Console → Project settings → Your apps → Web app → firebaseConfig ▼▼▼
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyAi02Mw5Vbnez5b-dlR06WGju6BSaKIjXE",
+  authDomain:"smart-home-42f66.firebaseapp.com",
+  projectId:"smart-home-42f66",
+  storageBucket:"smart-home-42f66.firebasestorage.app",
+  messagingSenderId:"540994310167",
+  appId:"1:540994310167:web:6cc565bc367c0f60ca0c52"
+};
+// ▲▲▲
+</script>
+<script>
+const DEV=[
+ {k:"light",n:"Жарықтандыру",ic:"💡",an:"a-glow",w:40,modes:["Қалыпты","Түнгі","Ашық"]},
+ {k:"ac",n:"Кондиционер",ic:"❄️",an:"a-spin",w:900,modes:["Салқындату","Желдету","Құрғату"]},
+ {k:"heat",n:"Жылыту",ic:"🔥",an:"a-heat",w:1500,modes:["Эко","Қалыпты","Турбо"]},
+ {k:"hum",n:"Ылғалдандырғыш",ic:"💨",an:"a-float",w:30,modes:["Төмен","Орта","Жоғары"]},
+ {k:"fan",n:"Желдеткіш",ic:"🌀",an:"a-spin",w:60,modes:["1","2","3"]},
+ {k:"plug",n:"Розетка (чайник)",ic:"🔌",an:"a-heat",w:1200,modes:["Қосулы"]}
+];
+const init=()=>({d:Object.fromEntries(DEV.map(x=>[x.k,{on:false,m:0,v:60}])),s:{t:24,h:45,l:500,m:false},auto:true,hist:[],log:[],kwh:0,fw:{on:true,auto:false,a:0,b:0,rules:[{ip:"*",port:"23",act:"BLOCK"},{ip:"*",port:"22",act:"BLOCK"},{ip:"192.168.1.*",port:"1883",act:"ALLOW"},{ip:"192.168.1.*",port:"443",act:"ALLOW"}]}});
+let S=init(),dirty=false,db=null,ref=null;
+const $=id=>document.getElementById(id);
+const fmt=n=>(Math.round(n*10)/10).toString();
+const wattOf=x=>{const st=S.d[x.k];return st.on?x.w*(x.k==="light"?st.v/100:(1+st.m*.25)):0};
+function log(t){S.log.unshift(new Date().toLocaleTimeString("kk-KZ")+" — "+t);S.log=S.log.slice(0,40);dirty=true}
+function set(k,patch,why){const o=S.d[k];Object.assign(o,patch);if(why)log(why);dirty=true;render()}
+
+function build(){
+ $("devs").innerHTML=DEV.map(x=>`<div class="card dev-card" id="d_${x.k}"><div class="dev"><div class="ic"><span class="${x.an}" style="display:inline-block">${x.ic}</span></div><div style="flex:1"><b>${x.n}</b><div class="mu" id="w_${x.k}"></div></div><button class="sw" data-k="${x.k}"></button></div>
+ <div class="row"><span class="mu">Режим</span><select data-m="${x.k}">${x.modes.map((m,i)=>`<option value="${i}">${m}</option>`).join("")}</select></div>
+ ${x.k==="light"?`<div class="row mu"><span>Жарықтылық</span><b id="br"></b></div><input type="range" min="5" max="100" data-v="light">`:""}</div>`).join("");
+ document.querySelectorAll(".sw[data-k]").forEach(b=>b.onclick=()=>{const k=b.dataset.k,x=DEV.find(d=>d.k===k);set(k,{on:!S.d[k].on},x.n+(S.d[k].on?" өшірілді":" қосылды")+" (қолмен)")});
+ document.querySelectorAll("select[data-m]").forEach(s=>s.onchange=()=>{const x=DEV.find(d=>d.k===s.dataset.m);set(x.k,{m:+s.value},x.n+": режим → "+x.modes[+s.value])});
+ document.querySelector("[data-v=light]").oninput=e=>set("light",{v:+e.target.value});
+}
+$("sT").oninput=e=>{S.s.t=+e.target.value;dirty=true;render()};
+$("sH").oninput=e=>{S.s.h=+e.target.value;dirty=true;render()};
+$("sL").oninput=e=>{S.s.l=+e.target.value;dirty=true;render()};
+$("sM").onclick=()=>{S.s.m=!S.s.m;log("Қозғалыс датчигі: "+(S.s.m?"қозғалыс бар":"қозғалыс жоқ"));dirty=true;render()};
+$("auto").onclick=()=>{S.auto=!S.auto;log("Авто-режим "+(S.auto?"қосылды":"өшірілді"));dirty=true;render()};
+$("reset").onclick=()=>{S=init();log("Жүйе қалпына келтірілді");dirty=true;render()};
+
+function automate(){
+ if(!S.auto)return;const s=S.s,d=S.d;
+ const rule=(k,on,why,m)=>{if(d[k].on!==on){d[k].on=on;if(m!=null)d[k].m=m;log("⚙ Авто: "+why)}};
+ if(s.t>28)rule("ac",true,"t="+fmt(s.t)+"° жоғары → кондиционер қосылды",0);else if(s.t<26)rule("ac",false,"температура қалыпты → кондиционер өшті");
+ if(s.t<18)rule("heat",true,"t="+fmt(s.t)+"° төмен → жылыту қосылды",1);else if(s.t>21)rule("heat",false,"температура қалыпты → жылыту өшті");
+ if(s.h<30)rule("hum",true,"ылғалдылық "+Math.round(s.h)+"% → ылғалдандырғыш қосылды");else if(s.h>45)rule("hum",false,"ылғалдылық қалыпты → ылғалдандырғыш өшті");
+ if(s.m&&s.l<200)rule("light",true,"қозғалыс + қараңғы → шам қосылды");else if(!s.m)rule("light",false,"қозғалыс жоқ → шам өшті");
+}
+function physics(){
+ const s=S.s,d=S.d;
+ if(d.ac.on&&d.ac.m===0)s.t-=.3;if(d.heat.on)s.t+=.2+d.heat.m*.1;if(d.fan.on)s.t-=.05;
+ if(d.hum.on)s.h+=.8+d.hum.m*.4;else if(d.ac.on)s.h-=.3;
+ if(d.light.on)s.l=Math.min(1000,s.l+d.light.v*.1)
+ s.t=Math.min(45,Math.max(-5,s.t));s.h=Math.min(100,Math.max(0,s.h));
+}
+function tick(){
+ physics();automate();if(S.fw.auto&&Math.random()<.3)fwSim();
+ const w=DEV.reduce((a,x)=>a+wattOf(x),0);S.kwh+=w*2/3600000;
+ S.hist.push({t:S.s.t,h:S.s.h,w});S.hist=S.hist.slice(-40);dirty=true;render();
+}
+function line(vals,min,max,c){if(vals.length<2)return"";const p=vals.map((v,i)=>(i/(Math.max(vals.length-1,1))*300).toFixed(1)+","+(145-((v-min)/(max-min||1))*135).toFixed(1));return`<polyline fill="none" stroke="${c}" stroke-width="2" points="${p.join(" ")}"/>`}
+function render(){
+ const s=S.s;
+ $("vT").textContent=fmt(s.t)+" °C";$("vH").textContent=Math.round(s.h)+" %";$("vL").textContent=Math.round(s.l)+" лк";
+ $("sT").value=s.t;$("sH").value=s.h;$("sL").value=s.l;
+ $("sM").classList.toggle("on",s.m);$("auto").classList.toggle("on",S.auto);
+ DEV.forEach(x=>{const st=S.d[x.k],c=$("d_"+x.k);c.classList.toggle("on",st.on);
+  c.querySelector(".sw").classList.toggle("on",st.on);c.querySelector("select").value=st.m;
+  $("w_"+x.k).textContent=st.on?Math.round(wattOf(x))+" Вт · "+x.modes[st.m]:"өшірулі"});
+ const r=document.querySelector("[data-v=light]");r.value=S.d.light.v;$("br").textContent=S.d.light.v+" %";
+ const w=DEV.reduce((a,x)=>a+wattOf(x),0);$("pw").textContent=Math.round(w)+" Вт";$("kwh").textContent=S.kwh.toFixed(4)+" кВт·сағ";
+ const h=S.hist;
+ $("c1").innerHTML=line(h.map(x=>x.t),-5,45,"#e5484d")+line(h.map(x=>x.h),0,100,"#3b6cf6");
+ $("c2").innerHTML=line(h.map(x=>x.w),0,Math.max(1000,...h.map(x=>x.w)),"#1fa971");
+ $("bars").innerHTML=DEV.map(x=>{const v=wattOf(x);return`<div class="mu" style="margin-top:6px">${x.n}: ${Math.round(v)} Вт</div><div class="bar"><i style="width:${Math.min(100,v/15)}%"></i></div>`}).join("");
+ $("log").innerHTML=S.log.map(t=>"<div>"+t.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</div>").join("");
+ const a=$("alert");let msg="";
+ if(s.t>35)msg="⚠ Қауіп: температура тым жоғары ("+fmt(s.t)+" °C)";else if(s.t<10)msg="⚠ Қауіп: температура тым төмен ("+fmt(s.t)+" °C)";else if(s.h>85)msg="⚠ Ылғалдылық шектен жоғары ("+Math.round(s.h)+" %)";
+ a.textContent=msg;a.classList.toggle("show",!!msg);
+ if(msg&&msg!==render.last){log(msg)}render.last=msg;renderFW();
+}
+/* ===== Файруол ===== */
+const FW_SRC=[["192.168.1.20",1883,"жергілікті қосымша"],["192.168.1.35",443,"телефон"],["185.220.101.4",23,"Telnet шабуылы"],["203.0.113.9",22,"SSH brute-force"],["10.0.0.7",8080,"белгісіз хост"],["198.51.100.23",1883,"сыртқы MQTT"]];
+const esc=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const fwMatch=(p,v)=>p==="*"||(p.endsWith("*")?String(v).startsWith(p.slice(0,-1)):p===String(v));
+function fwCheck(ip,port){const f=S.fw;if(!f.on)return{act:"ALLOW",why:"файруол өшірулі"};
+ const i=f.rules.findIndex(r=>fwMatch(r.ip,ip)&&fwMatch(r.port,port));
+ return i>=0?{act:f.rules[i].act,why:"ереже №"+(i+1)}:{act:"BLOCK",why:"әдепкі саясат"}}
+function fwSim(src){
+ const [ip,port,nm]=src||FW_SRC[Math.random()*FW_SRC.length|0];
+ const x=DEV[Math.random()*DEV.length|0],want=!S.d[x.k].on,r=fwCheck(ip,port);
+ if(r.act==="ALLOW"){S.fw.a++;S.d[x.k].on=want;log("🛡 ✅ "+ip+":"+port+" ("+nm+") → "+x.n+(want?" қосу":" өшіру")+" · рұқсат ("+r.why+")")}
+ else{S.fw.b++;log("🛡 ⛔ "+ip+":"+port+" ("+nm+") → "+x.n+" · блокталды ("+r.why+")")}
+ dirty=true;render();
+}
+function renderFW(){const f=S.fw;
+ $("fwOn").classList.toggle("on",f.on);$("fwAuto").classList.toggle("on",f.auto);
+ $("fwSt").textContent=f.a+" / "+f.b;
+ $("fwRules").innerHTML=f.rules.map((r,i)=>`<div class="row"><span>${i+1}. <code>${esc(r.ip)}</code> : <code>${esc(r.port)}</code></span><span>${r.act==="ALLOW"?"✅ Рұқсат":"⛔ Блоктау"} <button class="b" data-del="${i}">✕</button></span></div>`).join("")+`<div class="mu">Әдепкі саясат: ⛔ блоктау</div>`}
+$("fwOn").onclick=()=>{S.fw.on=!S.fw.on;log("🛡 Файруол "+(S.fw.on?"қосылды":"өшірілді"));dirty=true;render()};
+$("fwAuto").onclick=()=>{S.fw.auto=!S.fw.auto;log("🛡 Авто-трафик "+(S.fw.auto?"қосылды":"өшірілді"));dirty=true;render()};
+$("fwTest").onclick=()=>fwSim();
+$("fwAtk").onclick=()=>fwSim(FW_SRC[2+Math.random()*4|0]);
+$("fwRules").onclick=e=>{const i=e.target.dataset.del;if(i==null)return;const r=S.fw.rules.splice(+i,1)[0];log("🛡 Ереже жойылды: "+r.ip+":"+r.port);dirty=true;render()};
+$("fwAdd").onclick=()=>{const ip=$("fwIp").value.trim()||"*",port=$("fwPort").value.trim()||"*";
+ if(!/^[0-9.*]+$/.test(ip)||!/^(\d{1,5}|\*)$/.test(port)){log("🛡 Қате: IP немесе порт форматы дұрыс емес");render();return}
+ S.fw.rules.unshift({ip,port,act:$("fwAct").value});log("🛡 Жаңа ереже: "+ip+":"+port+" → "+($("fwAct").value==="ALLOW"?"рұқсат":"блоктау"));
+ $("fwIp").value=$("fwPort").value="";dirty=true;render()};
+
+async function save(){
+ if(!dirty)return;dirty=false;const data=JSON.parse(JSON.stringify(S));
+ try{localStorage.setItem("sh",JSON.stringify(data))}catch(e){}
+ if(ref){try{await ref.set({json:JSON.stringify(data)});$("cloud").textContent="☁ Firebase-ке сақталды"}catch(e){$("cloud").textContent="☁ қате (жергілікті)"}}
+}
+async function boot(){
+ build();
+ try{const v=localStorage.getItem("sh");if(v)S=Object.assign(init(),JSON.parse(v))}catch(e){}
+ render();
+ $("cloud").textContent="💾 жергілікті";
+ try{
+  if(window.firebase&&FIREBASE_CONFIG.apiKey!=="YOUR_API_KEY"){
+   firebase.initializeApp(FIREBASE_CONFIG);
+   ref=firebase.firestore().doc("home/state");
+   const snap=await Promise.race([ref.get(),new Promise((_,j)=>setTimeout(()=>j(new Error("timeout")),8000))]);
+   if(snap.exists&&snap.data().json){S=Object.assign(init(),JSON.parse(snap.data().json));render()}
+   $("cloud").textContent="☁ Firebase қосылды";dirty=true;
+  }
+ }catch(e){$("cloud").textContent="💾 жергілікті"}
+}
+setInterval(tick,2000);setInterval(save,6000);
+setInterval(()=>{$("clock").textContent=new Date().toLocaleTimeString("kk-KZ")},1000);
+boot();
+</script>
+</body>
+</html>
